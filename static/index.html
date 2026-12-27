@@ -1,1 +1,54 @@
-
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INDO VOICE AI</title>
+<style>
+:root{color-scheme:dark}body{margin:0;background:#0d0f17;color:#f5f6ff;font-family:system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px}p{color:#9ba3b8;font-size:14px;line-height:1.5}
+label{display:block;margin:14px 0 6px;font-size:14px;font-weight:700}
+textarea,select,input,button{width:100%;box-sizing:border-box;font:15px system-ui;border-radius:12px}
+textarea,select{background:#171a26;color:#fff;border:1px solid #34394d;padding:12px}
+button{border:0;padding:15px;margin-top:14px;font-weight:800;background:#8b7cff;color:#10121b}
+#stop{background:#2b3042;color:#fff}
+</style></head><body><main>
+<h1>INDO VOICE AI</h1><p>Ubah narasi Bahasa Indonesia menjadi suara. Gratis, memakai suara bawaan perangkat.</p>
+<label for="t">Narasi</label><textarea id="t" rows="8" placeholder="Tulis narasi di sini..."></textarea>
+<label for="v">Suara di perangkat</label><select id="v"></select>
+<label for="g">Nada karakter</label><select id="g"><option value="0.8">Rendah (mirip pria)</option><option value="1.2">Tinggi (mirip wanita)</option></select>
+<label for="m">Vibe</label><select id="m"></select>
+<label for="s">Kecepatan: <span id="sl">1.0</span>×</label><input id="s" type="range" min="0.7" max="1.5" step="0.1" value="1">
+<button id="play">▶ Putar suara</button><button id="stop">■ Berhenti</button>
+<p id="info" aria-live="polite"></p>
+</main><script>
+const $=id=>document.getElementById(id), synth=window.speechSynthesis;
+// [pengali kecepatan, pengali nada]
+const vibes={Sedih:[.85,.9],Tegas:[1,.85],Ceria:[1.1,1.15],Puitis:[.85,1],Berwibawa:[.9,.8],Seram:[.75,.6]};
+for(const n in vibes)$('m').add(new Option(n,n));
+let voices=[];
+function load(){
+  const all=synth.getVoices();
+  voices=all.filter(v=>/^(id|in)([-_]|$)/i.test(v.lang));
+  $('v').innerHTML='';
+  voices.forEach((v,i)=>$('v').add(new Option(v.name,i)));
+  if(!voices.length)$('v').add(new Option('Suara bawaan',''));
+  $('info').textContent=all.length&&!voices.length?'Suara Indonesia belum ada. Pasang di pengaturan Text-to-speech HP.':'';
+}
+$('s').oninput=()=>$('sl').textContent=Number($('s').value).toFixed(1);
+$('play').onclick=()=>{
+  const text=$('t').value.trim();
+  if(!text){$('info').textContent='Tulis narasi dulu.';return}
+  synth.cancel();
+  const [r,p]=vibes[$('m').value];
+  // Dipotong per kalimat supaya narasi panjang tidak berhenti di tengah
+  for(const part of text.match(/[^.!?\n]+[.!?]*/g)||[text]){
+    const u=new SpeechSynthesisUtterance(part);
+    u.lang='id-ID';
+    if(voices[$('v').value])u.voice=voices[$('v').value];
+    u.rate=Number($('s').value)*r;
+    u.pitch=Number($('g').value)*p;
+    synth.speak(u);
+  }
+};
+$('stop').onclick=()=>synth.cancel();
+if(synth){load();synth.onvoiceschanged=load}
+else{$('info').textContent='Browser ini belum mendukung suara. Coba Chrome.';$('play').disabled=true}
+</script></body></html>
